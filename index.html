@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carte Studio</title>
+  <style>
+    :root {
+      --ink: #151515;
+      --muted: #67625b;
+      --line: #ded7cb;
+      --panel: #fffdf8;
+      --accent: #c4432b;
+      --shadow: 0 26px 80px rgba(25, 22, 18, .22);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(30, 80, 72, .08) 1px, transparent 1px),
+        linear-gradient(rgba(196, 67, 43, .07) 1px, transparent 1px),
+        #eee8dc;
+      background-size: 38px 38px;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      background: rgba(255, 253, 248, .96);
+      border-right: 1px solid var(--line);
+      padding: 22px;
+      overflow: auto;
+      max-height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: conic-gradient(from 130deg, #111827, #f8c341, #ff4d2e, #44bba4, #111827);
+      box-shadow: inset 0 0 0 5px #fffdf8;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 18px;
+    }
+
+    .brand span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .section {
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .label {
+      display: block;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #554f48;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      width: 100%;
+      border: 1px solid #d8d0c4;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      min-height: 42px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    textarea.field {
+      resize: vertical;
+      min-height: 94px;
+      line-height: 1.35;
+    }
+
+    .theme-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .theme-button {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      border: 1px solid #d8d0c4;
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+    }
+
+    .theme-button[aria-pressed="true"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(196, 67, 43, .16);
+    }
+
+    .thumb {
+      width: 62px;
+      aspect-ratio: 1 / 1.32;
+      border: 1px solid rgba(0, 0, 0, .13);
+      border-radius: 7px;
+      overflow: hidden;
+      position: relative;
+      background: var(--thumb);
+    }
+
+    .thumb::before {
+      content: "";
+      position: absolute;
+      inset: 10px 9px auto;
+      height: 6px;
+      background: rgba(255, 255, 255, .86);
+    }
+
+    .thumb::after {
+      content: "";
+      position: absolute;
+      left: 9px;
+      right: 9px;
+      bottom: 10px;
+      height: 28px;
+      background: rgba(255, 255, 255, .42);
+    }
+
+    .theme-meta strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .theme-meta span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .download {
+      width: 100%;
+      border: 0;
+      background: #151515;
+      color: #fff;
+      min-height: 48px;
+      border-radius: 8px;
+      font-weight: 850;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .download:hover { background: #000; }
+
+    .workspace {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      max-height: 100vh;
+      overflow: auto;
+    }
+
+    .topbar {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px clamp(18px, 4vw, 44px);
+      border-bottom: 1px solid rgba(74, 60, 43, .14);
+      background: rgba(238, 232, 220, .76);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .topbar h1 {
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1;
+      margin: 0;
+    }
+
+    .topbar p {
+      margin: 6px 0 0;
+      color: #625b51;
+      font-size: 14px;
+    }
+
+    .canvas-wrap {
+      display: grid;
+      place-items: start center;
+      padding: clamp(18px, 4vw, 48px);
+    }
+
+    .paper {
+      width: min(100%, 760px);
+      box-shadow: var(--shadow);
+      background: #fff;
+      line-height: 0;
+    }
+
+    #menuSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        max-height: none;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .theme-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workspace { max-height: none; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { display: block; }
+      .theme-list { grid-template-columns: 1fr; }
+      .canvas-wrap { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar" aria-label="Parametres de la carte">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <strong>Carte Studio</strong>
+          <span>Menus premium en PDF</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <label class="label" for="restaurantName">Restaurant</label>
+        <input class="field" id="restaurantName" value="Maison Liora" maxlength="34">
+      </section>
+
+      <section class="section">
+        <label class="label" for="tagline">Ambiance</label>
+        <textarea class="field" id="tagline" maxlength="150">Cuisine de saison, produits choisis, assiettes elegantes et service du soir.</textarea>
+      </section>
+
+      <section class="section">
+        <span class="label">Themes</span>
+        <div class="theme-list" id="themeList"></div>
+      </section>
+
+      <section class="section">
+        <label class="label" for="menuPreset">Carte exemple</label>
+        <select class="field" id="menuPreset">
+          <option value="bistrot">Bistrot moderne</option>
+          <option value="italien">Trattoria premium</option>
+          <option value="fusion">Fusion urbaine</option>
+        </select>
+        <button class="download" id="downloadBtn" type="button">Telecharger le PDF</button>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <header class="topbar">
+        <div>
+          <h1>Editeur de carte</h1>
+          <p>L'apercu et le PDF utilisent maintenant exactement le meme rendu.</p>
+        </div>
+      </header>
+
+      <div class="canvas-wrap">
+        <div class="paper" id="paper"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const W = 760;
+    const H = 1075;
+
+    const themes = [
+      {
+        id: "haute",
+        name: "Haute Nuit",
+        vibe: "Noir et or, gastronomique",
+        thumb: "linear-gradient(135deg, #10100e 0 62%, #d6a744 62% 72%, #10100e 72%)",
+        colors: { bg: "#11110f", ink: "#fff8e9", muted: "#cfc4b0", accent: "#d7aa45", line: "#6d5a2a" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "palace",
+        name: "Palace Ivoire",
+        vibe: "Hotel 5 etoiles, classique",
+        thumb: "linear-gradient(90deg, #fbf4e4 0 68%, #8d1f2d 68% 76%, #c8a24a 76%)",
+        colors: { bg: "#fbf4e4", ink: "#241b17", muted: "#796a5d", accent: "#8d1f2d", line: "#c8a24a" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "botanic",
+        name: "Botanic Reserve",
+        vibe: "Nature luxe, table locale",
+        thumb: "radial-gradient(circle at 20% 22%, #8ac48a 0 18%, transparent 19%), linear-gradient(135deg, #f5edd8, #244332)",
+        colors: { bg: "#f7edd5", ink: "#24372e", muted: "#667465", accent: "#d75f31", line: "#8aad80" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "omakase",
+        name: "Omakase Sumi",
+        vibe: "Japon premium, minimal",
+        thumb: "radial-gradient(circle at 72% 20%, #b61f2b 0 14%, transparent 15%), linear-gradient(135deg, #f4efe7 0 58%, #111111 58%)",
+        colors: { bg: "#f4efe7", ink: "#111111", muted: "#6b6258", accent: "#b61f2b", line: "#222222" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "coastal",
+        name: "Coastal Pearl",
+        vibe: "Mer, blanc, tres chic",
+        thumb: "linear-gradient(180deg, #f8fbf3 0 45%, #77c7d7 45% 65%, #164c63 65%)",
+        colors: { bg: "#f8fbf3", ink: "#164c63", muted: "#5b7b7f", accent: "#ef6f4c", line: "#77c7d7" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "steakhouse",
+        name: "Ember Steak",
+        vibe: "Cuir, braise, whisky",
+        thumb: "linear-gradient(135deg, #211511 0 52%, #7f3a22 52% 66%, #c58b49 66%)",
+        colors: { bg: "#211511", ink: "#fff1dc", muted: "#c7a88b", accent: "#c58b49", line: "#7f3a22" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "atelier",
+        name: "Atelier Blanc",
+        vibe: "Minimal couture, chef",
+        thumb: "linear-gradient(135deg, #ffffff 0 72%, #111111 72% 78%, #d7b56d 78%)",
+        colors: { bg: "#ffffff", ink: "#141414", muted: "#767676", accent: "#b8974d", line: "#d9d9d9" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "rooftop",
+        name: "Rooftop Velvet",
+        vibe: "Skyline, lounge, minuit",
+        thumb: "linear-gradient(160deg, #111827 0 42%, #3b255f 42% 74%, #d9b36a 74%)",
+        colors: { bg: "#111827", ink: "#f5f1ff", muted: "#b9abc9", accent: "#d9b36a", line: "#7656a5" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "wine",
+        name: "Cave Privee",
+        vibe: "Bordeaux, vin, feutre",
+        thumb: "linear-gradient(90deg, #2b0712 0 60%, #f1e3c6 60% 80%, #a8864a 80%)",
+        colors: { bg: "#2b0712", ink: "#fff3df", muted: "#d1b8a5", accent: "#a8864a", line: "#7b1730" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      },
+      {
+        id: "patisserie",
+        name: "Patisserie Opaline",
+        vibe: "Rose, dessert, raffine",
+        thumb: "linear-gradient(135deg, #fff7f2 0 55%, #d8a4a9 55% 70%, #7d4f57 70%)",
+        colors: { bg: "#fff7f2", ink: "#3c292d", muted: "#80686b", accent: "#a45a63", line: "#d8a4a9" },
+        font: "Georgia, Times New Roman, serif",
+        sans: "Inter, Arial, sans-serif"
+      }
+    ];
+
+    const menus = {
+      bistrot: [
+        { title: "Entrees", items: [
+          ["Veloute de panais", "Noisette, creme montee, huile verte", "12"],
+          ["Tartare de daurade", "Agrumes, fenouil croquant, poivre rose", "16"],
+          ["Oeuf parfait", "Champignons bruns, jus court, pain grille", "14"]
+        ] },
+        { title: "Plats", items: [
+          ["Volaille fermiere", "Mousseline, carotte rotie, jus au thym", "28"],
+          ["Cabillaud nacre", "Poireau fondant, beurre citronne", "31"],
+          ["Risotto d'epeautre", "Courge, parmesan, sauge croustillante", "24"]
+        ] },
+        { title: "Desserts", items: [
+          ["Poire pochee", "Vanille, crumble sarrasin, glace lait", "11"],
+          ["Chocolat grand cru", "Cremeux, fleur de sel, tuile cacao", "13"]
+        ] },
+        { title: "Boissons", items: [
+          ["Spritz maison", "Bitter, petillant, orange fraiche", "10"],
+          ["Verre du moment", "Selection de la cave", "8"]
+        ] }
+      ],
+      italien: [
+        { title: "Antipasti", items: [
+          ["Burrata fumee", "Tomates anciennes, basilic, huile d'olive", "15"],
+          ["Vitello tonnato", "Capres, citron, roquette", "17"],
+          ["Focaccia chaude", "Romarin, stracciatella, fleur de sel", "9"]
+        ] },
+        { title: "Pasta", items: [
+          ["Tagliatelle al ragu", "Boeuf confit, parmesan 24 mois", "26"],
+          ["Ravioli ricotta", "Epinards, beurre sauge, citron", "23"],
+          ["Linguine vongole", "Palourdes, ail doux, persil", "29"]
+        ] },
+        { title: "Dolci", items: [
+          ["Tiramisu espresso", "Mascarpone leger, cacao amer", "10"],
+          ["Panna cotta", "Abricot roti, amande", "9"]
+        ] },
+        { title: "Vini", items: [
+          ["Prosecco brut", "Veneto", "8"],
+          ["Chianti classico", "Toscane", "11"]
+        ] }
+      ],
+      fusion: [
+        { title: "Small Plates", items: [
+          ["Bao croustillant", "Boeuf laque, pickles, coriandre", "13"],
+          ["Tataki de thon", "Ponzu, sesame, daikon", "18"],
+          ["Aubergine miso", "Yaourt citron vert, piment doux", "12"]
+        ] },
+        { title: "Signatures", items: [
+          ["Saumon teriyaki", "Riz parfume, brocoli grille, gingembre", "27"],
+          ["Boeuf basse temperature", "Jus soja, patate douce, cebette", "32"],
+          ["Curry vert vegetal", "Legumes croquants, coco, basilic thai", "22"]
+        ] },
+        { title: "Sweet", items: [
+          ["Mochi glace", "Mangue, coco, sesame noir", "9"],
+          ["Ananas roti", "Caramel passion, sorbet citron", "11"]
+        ] },
+        { title: "Bar", items: [
+          ["Yuzu tonic", "Gin, yuzu, tonic sec", "12"],
+          ["The glace jasmin", "Peche blanche, citron", "7"]
+        ] }
+      ]
+    };
+
+    const state = { theme: themes[0], menu: menus.bistrot };
+    const paper = document.getElementById("paper");
+    const themeList = document.getElementById("themeList");
+    const nameInput = document.getElementById("restaurantName");
+    const taglineInput = document.getElementById("tagline");
+    const presetInput = document.getElementById("menuPreset");
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+
+    function wrap(value, max) {
+      const words = String(value).trim().split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = "";
+      words.forEach(word => {
+        const next = line ? `${line} ${word}` : word;
+        if (next.length > max && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = next;
+        }
+      });
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function textLines(lines, x, y, size, fill, weight = 400, family = state.theme.sans, gap = 1.22, anchor = "start") {
+      return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="${weight}" font-family="${family}" text-anchor="${anchor}">${lines.map((line, index) => `<tspan x="${x}" dy="${index ? size * gap : 0}">${esc(line)}</tspan>`).join("")}</text>`;
+    }
+
+    function titleBlock(theme, title, tagline) {
+      const c = theme.colors;
+      if (theme.id === "omakase") {
+        return `
+          <text x="72" y="130" fill="${c.accent}" font-size="14" font-weight="900" font-family="${theme.sans}" letter-spacing="5">OMAKASE</text>
+          ${textLines(wrap(title.toUpperCase(), 13).slice(0, 3), 72, 225, 70, c.ink, 700, theme.font, .9)}
+          ${textLines(wrap(tagline, 44).slice(0, 3), 74, 370, 17, c.muted, 500, theme.sans)}
+        `;
+      }
+      if (theme.id === "rooftop") {
+        return `
+          <text x="72" y="152" fill="${c.accent}" font-size="16" font-weight="900" font-family="${theme.sans}" letter-spacing="5">PRIVATE DINING</text>
+          ${textLines(wrap(title.toUpperCase(), 14).slice(0, 3), 72, 230, 66, c.ink, 800, theme.font, .95)}
+          ${textLines(wrap(tagline, 46).slice(0, 3), 74, 374, 17, c.muted, 500, theme.sans)}
+        `;
+      }
+      if (theme.id === "atelier") {
+        return `
+          <text x="380" y="118" fill="${c.accent}" font-size="13" font-weight="900" font-family="${theme.sans}" letter-spacing="5" text-anchor="middle">MENU DEGUSTATION</text>
+          ${textLines(wrap(title.toUpperCase(), 20).slice(0, 2), 380, 212, 58, c.ink, 700, theme.font, .92, "middle")}
+          ${textLines(wrap(tagline, 56).slice(0, 3), 380, 335, 16, c.muted, 500, theme.sans, 1.3, "middle")}
+        `;
+      }
+      return `
+        <text x="72" y="122" fill="${c.accent}" font-size="14" font-weight="900" font-family="${theme.sans}" letter-spacing="4">MENU DU SOIR</text>
+        ${textLines(wrap(title, theme.id === "haute" ? 12 : 15).slice(0, 3), 72, 215, theme.id === "coastal" ? 64 : 72, c.ink, 700, theme.font, .9)}
+        ${textLines(wrap(tagline, 54).slice(0, 3), 74, 350, 17, c.muted, 500, theme.sans)}
+      `;
+    }
+
+    function decorations(theme) {
+      const c = theme.colors;
+      if (theme.id === "haute") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <path d="M0 0h760v180H0z" fill="#171714"/>
+          <path d="M548 0h212v1075H548z" fill="#181715"/>
+          <path d="M580 0h18v1075H580z" fill="${c.accent}"/>
+          <rect x="36" y="36" width="688" height="1003" fill="none" stroke="${c.line}" stroke-width="1.3"/>
+          <circle cx="640" cy="118" r="46" fill="none" stroke="${c.accent}" stroke-width="2"/>
+          <circle cx="640" cy="118" r="26" fill="none" stroke="${c.accent}" stroke-width="1"/>
+        `;
+      }
+      if (theme.id === "palace") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <rect x="0" y="0" width="760" height="34" fill="${c.accent}"/>
+          <rect x="0" y="1041" width="760" height="34" fill="${c.accent}"/>
+          <rect x="42" y="42" width="676" height="991" fill="none" stroke="${c.line}" stroke-width="2.4"/>
+          <rect x="58" y="58" width="644" height="959" fill="none" stroke="${c.line}" stroke-width=".8" opacity=".72"/>
+          <path d="M620 74h54v54h-54zM86 947h54v54H86z" fill="none" stroke="${c.line}" stroke-width="2"/>
+          <path d="M647 74v54M620 101h54M113 947v54M86 974h54" stroke="${c.line}" stroke-width="1.2"/>
+        `;
+      }
+      if (theme.id === "botanic") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <rect x="35" y="35" width="690" height="1005" fill="none" stroke="${c.line}" stroke-width="2"/>
+          <path d="M0 0h220v1075H0z" fill="#e6d8b9"/>
+          <path d="M72 112c72 26 95 84 43 139c-60-33-76-88-43-139z" fill="${c.line}" opacity=".62"/>
+          <path d="M82 766c96-9 153 41 136 119c-86 12-139-30-136-119z" fill="${c.line}" opacity=".55"/>
+          <path d="M604 90c42 76 25 143-49 176c-45-72-27-137 49-176z" fill="#d75f31" opacity=".2"/>
+          <path d="M112 115v780" stroke="#5f7d59" stroke-width="2" opacity=".45"/>
+        `;
+      }
+      if (theme.id === "omakase") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <rect x="0" y="0" width="760" height="1075" fill="url(#paperGrain)" opacity=".45"/>
+          <circle cx="612" cy="146" r="74" fill="${c.accent}" opacity=".94"/>
+          <path d="M555 0h205v1075H555z" fill="#111111"/>
+          <path d="M556 0c-70 180-92 365-30 515c55 132 50 318-20 560" fill="none" stroke="#111111" stroke-width="26" opacity=".22"/>
+          <rect x="36" y="36" width="688" height="1003" fill="none" stroke="${c.line}" stroke-width="1.1" opacity=".58"/>
+          <path d="M96 828h380" stroke="${c.accent}" stroke-width="3"/>
+        `;
+      }
+      if (theme.id === "rooftop") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <path d="M0 0h760v1075H0z" fill="url(#grid)"/>
+          <path d="M-80 235L760 0v170L-80 420z" fill="#2e2148"/>
+          <path d="M0 860L760 560v515H0z" fill="#0b1120"/>
+          <path d="M50 70L706 1005" stroke="${c.line}" stroke-width="16" opacity=".76"/>
+          <path d="M0 250L760 60" stroke="${c.accent}" stroke-width="7" opacity=".95"/>
+          <rect x="38" y="38" width="684" height="999" fill="none" stroke="${c.accent}" stroke-width="1.4" opacity=".8"/>
+        `;
+      }
+      if (theme.id === "steakhouse") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <path d="M0 0h230v1075H0z" fill="#160f0c"/>
+          <path d="M560 0h200v1075H560z" fill="#2d1b15"/>
+          <path d="M100 0c60 170 12 294-28 418c-54 169-5 302 62 424" fill="none" stroke="${c.line}" stroke-width="20" opacity=".28"/>
+          <path d="M610 110c44 70 44 140 0 210c-44-70-44-140 0-210z" fill="${c.accent}" opacity=".32"/>
+          <rect x="38" y="38" width="684" height="999" fill="none" stroke="${c.accent}" stroke-width="1.5"/>
+          <line x1="72" y1="410" x2="688" y2="410" stroke="${c.line}" stroke-width="2" opacity=".55"/>
+        `;
+      }
+      if (theme.id === "atelier") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <rect x="42" y="42" width="676" height="991" fill="none" stroke="${c.line}" stroke-width="1.5"/>
+          <line x1="380" y1="42" x2="380" y2="1033" stroke="${c.line}" stroke-width="1"/>
+          <circle cx="380" cy="168" r="94" fill="none" stroke="${c.line}" stroke-width="1"/>
+          <circle cx="380" cy="168" r="64" fill="none" stroke="${c.accent}" stroke-width="2"/>
+          <path d="M0 0h760v18H0zM0 1057h760v18H0z" fill="${c.ink}"/>
+          <path d="M620 78h58v2h-58zM620 92h58v2h-58zM620 106h58v2h-58z" fill="${c.accent}"/>
+        `;
+      }
+      if (theme.id === "wine") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <path d="M0 0h760v1075H0z" fill="url(#grid)" opacity=".48"/>
+          <rect x="0" y="0" width="174" height="1075" fill="#21050d"/>
+          <rect x="586" y="0" width="174" height="1075" fill="#21050d"/>
+          <circle cx="134" cy="158" r="68" fill="none" stroke="${c.accent}" stroke-width="3"/>
+          <circle cx="626" cy="894" r="88" fill="none" stroke="${c.accent}" stroke-width="2" opacity=".72"/>
+          <rect x="44" y="44" width="672" height="987" fill="none" stroke="${c.line}" stroke-width="1.4"/>
+          <path d="M102 810c80-82 160-82 240 0s160 82 240 0" fill="none" stroke="${c.line}" stroke-width="3" opacity=".45"/>
+        `;
+      }
+      if (theme.id === "patisserie") {
+        return `
+          <rect width="${W}" height="${H}" fill="${c.bg}"/>
+          <rect x="40" y="40" width="680" height="995" rx="0" fill="none" stroke="${c.line}" stroke-width="2"/>
+          <path d="M0 0h760v150H0z" fill="#fff1ea"/>
+          <path d="M0 925h760v150H0z" fill="#7d4f57"/>
+          <path d="M120 120c70-55 138-55 204 0s132 55 198 0s132-55 198 0" fill="none" stroke="${c.line}" stroke-width="5"/>
+          <circle cx="620" cy="176" r="58" fill="${c.line}" opacity=".36"/>
+          <circle cx="640" cy="156" r="34" fill="${c.accent}" opacity=".18"/>
+        `;
+      }
+      return `
+        <rect width="${W}" height="${H}" fill="${c.bg}"/>
+        <path d="M0 760c120-60 215-60 338 0s216 61 422-18v333H0z" fill="#d7eef1"/>
+        <path d="M0 820c126-66 228-65 350 0s220 68 410-16v271H0z" fill="${c.line}" opacity=".72"/>
+        <path d="M0 900c130-64 245-64 370 0s220 66 390-12v187H0z" fill="${c.ink}"/>
+        <rect x="42" y="42" width="676" height="990" fill="none" stroke="${c.line}" stroke-width="2"/>
+        <circle cx="610" cy="155" r="52" fill="none" stroke="${c.accent}" stroke-width="8"/>
+        <path d="M574 155h72m-36-36v72" stroke="${c.accent}" stroke-width="5"/>
+      `;
+    }
+
+    function menuColumns(theme) {
+      const c = theme.colors;
+      const leftX = theme.id === "botanic" ? 256 : 72;
+      const rightX = theme.id === "botanic" ? 504 : 420;
+      const startY = theme.id === "rooftop" ? 462 : theme.id === "atelier" ? 438 : 465;
+      const colW = theme.id === "botanic" ? 198 : 268;
+      const titleSize = 14;
+      const itemSize = 16;
+      const descSize = 11;
+      let out = "";
+      state.menu.forEach((category, index) => {
+        const right = index % 2 === 1;
+        const x = right ? rightX : leftX;
+        let y = startY + (index > 1 ? 245 : 0);
+        const rule = c.line;
+        out += `<text x="${x}" y="${y}" fill="${c.accent}" font-size="${titleSize}" font-weight="900" font-family="${theme.sans}" letter-spacing="2">${esc(category.title.toUpperCase())}</text>`;
+        out += `<line x1="${x}" y1="${y + 12}" x2="${x + colW}" y2="${y + 12}" stroke="${rule}" stroke-width="1.2" opacity=".82"/>`;
+        y += 48;
+        category.items.forEach(([name, description, price]) => {
+          out += `<text x="${x}" y="${y}" fill="${c.ink}" font-size="${itemSize}" font-weight="900" font-family="${theme.sans}">${esc(name)}</text>`;
+          out += `<text x="${x + colW}" y="${y}" fill="${c.accent}" font-size="${itemSize}" font-weight="900" font-family="${theme.sans}" text-anchor="end">${esc(price)} EUR</text>`;
+          out += textLines(wrap(description, 32).slice(0, 2), x, y + 20, descSize, c.muted, 500, theme.sans, 1.15);
+          y += 56;
+        });
+      });
+      return out;
+    }
+
+    function buildSvg() {
+      const theme = state.theme;
+      const c = theme.colors;
+      const title = nameInput.value.trim() || "Maison Liora";
+      const tagline = taglineInput.value.trim() || "Cuisine de saison, produits choisis, assiettes elegantes et service du soir.";
+      return `
+        <svg id="menuSvg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte de restaurant">
+          <defs>
+            <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M28 0H0v28" fill="none" stroke="#ffffff" stroke-opacity=".055" stroke-width="1"/>
+            </pattern>
+            <pattern id="paperGrain" width="18" height="18" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="3" r=".7" fill="#111111" opacity=".08"/>
+              <circle cx="12" cy="8" r=".55" fill="#111111" opacity=".06"/>
+              <circle cx="7" cy="15" r=".5" fill="#111111" opacity=".05"/>
+            </pattern>
+          </defs>
+          ${decorations(theme)}
+          ${titleBlock(theme, title, tagline)}
+          ${menuColumns(theme)}
+          <line x1="72" y1="956" x2="688" y2="956" stroke="${c.line}" stroke-width="1.5" opacity=".78"/>
+          <text x="72" y="990" fill="${theme.id === "patisserie" ? "#fff7f2" : c.muted}" font-size="12" font-weight="600" font-family="${theme.sans}">12 rue des Saveurs</text>
+          <text x="688" y="990" fill="${theme.id === "patisserie" ? "#fff7f2" : c.muted}" font-size="12" font-weight="600" font-family="${theme.sans}" text-anchor="end">reservation@maison-liora.fr</text>
+        </svg>
+      `;
+    }
+
+    function renderThemes() {
+      themeList.innerHTML = "";
+      themes.forEach(theme => {
+        const button = document.createElement("button");
+        button.className = "theme-button";
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(theme.id === state.theme.id));
+        button.innerHTML = `
+          <span class="thumb" style="--thumb:${theme.thumb}" aria-hidden="true"></span>
+          <span class="theme-meta"><strong>${esc(theme.name)}</strong><span>${esc(theme.vibe)}</span></span>
+        `;
+        button.addEventListener("click", () => {
+          state.theme = theme;
+          render();
+        });
+        themeList.appendChild(button);
+      });
+    }
+
+    function render() {
+      paper.innerHTML = buildSvg();
+      renderThemes();
+    }
+
+    function svgToJpegDataUrl(svgText, scale = 3) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        image.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = W * scale;
+          canvas.height = H * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL("image/jpeg", .96));
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Impossible de preparer l'image du PDF."));
+        };
+        image.src = url;
+      });
+    }
+
+    function makePdfFromJpeg(dataUrl) {
+      const pageW = 595;
+      const pageH = 842;
+      const raw = atob(dataUrl.split(",")[1]);
+      const content = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q`;
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
+        `<< /Type /XObject /Subtype /Image /Width ${W * 3} /Height ${H * 3} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${raw.length} >>\nstream\n${raw}\nendstream`,
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      objects.forEach((obj, index) => {
+        offsets.push(pdf.length);
+        pdf += `${index + 1} 0 obj\n${obj}\nendobj\n`;
+      });
+      const xref = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach(offset => {
+        pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+      });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      const bytes = new Uint8Array(pdf.length);
+      for (let i = 0; i < pdf.length; i += 1) bytes[i] = pdf.charCodeAt(i) & 255;
+      return new Blob([bytes], { type: "application/pdf" });
+    }
+
+    document.getElementById("downloadBtn").addEventListener("click", async () => {
+      const button = document.getElementById("downloadBtn");
+      button.disabled = true;
+      button.textContent = "Preparation du PDF...";
+      try {
+        const svgText = buildSvg();
+        const dataUrl = await svgToJpegDataUrl(svgText);
+        const blob = makePdfFromJpeg(dataUrl);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const fileName = (nameInput.value.trim() || "carte-restaurant").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+        link.href = url;
+        link.download = `${fileName}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Telecharger le PDF";
+      }
+    });
+
+    nameInput.addEventListener("input", render);
+    taglineInput.addEventListener("input", render);
+    presetInput.addEventListener("change", () => {
+      state.menu = menus[presetInput.value];
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
